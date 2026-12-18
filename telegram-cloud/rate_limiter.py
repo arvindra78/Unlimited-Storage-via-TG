@@ -1,38 +1,22 @@
 """
 Rate limiting system for TeleCloud.
-Enforces free-tier limits: 20 uploads/day, 1 concurrent download, 100MB file size.
+Enforces limits: 1 concurrent download, 500MB file size. Daily uploads are unlimited.
 """
 
-from datetime import datetime, timedelta
 from db import get_db
 
-# Free tier limits
-MAX_DAILY_UPLOADS = 20
+# Limits (daily uploads: unlimited)
 MAX_CONCURRENT_DOWNLOADS = 1
-MAX_FILE_SIZE_MB = 100
+MAX_FILE_SIZE_MB = 500
 
-def check_daily_upload_limit(user_id):
-    """
-    Check if user can upload more files today.
-    Returns (can_upload: bool, current_count: int, resets_in_hours: int)
-    """
+def count_uploads_today(user_id):
+    """Count today's uploads (informational only — no daily cap)."""
     db = get_db()
-    
-    # Count uploads today
     result = db.execute('''
-        SELECT COUNT(*) as count FROM files 
+        SELECT COUNT(*) as count FROM files
         WHERE user_id = ? AND DATE(created_at) = DATE('now')
     ''', (user_id,)).fetchone()
-    
-    current_count = result['count'] if result else 0
-    can_upload = current_count < MAX_DAILY_UPLOADS
-    
-    # Calculate hours until reset (midnight UTC)
-    now = datetime.utcnow()
-    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    resets_in_hours = int((tomorrow - now).total_seconds() / 3600)
-    
-    return can_upload, current_count, resets_in_hours
+    return result['count'] if result else 0
 
 def check_file_size_limit(file_size_bytes):
     """
@@ -98,16 +82,16 @@ def get_user_limits_status(user_id):
     Get complete limits status for user.
     Returns dict with all limit information.
     """
-    can_upload, upload_count, resets_in = check_daily_upload_limit(user_id)
+    upload_count = count_uploads_today(user_id)
     can_download, download_count = check_concurrent_download_limit(user_id)
     
     return {
         'daily_uploads': {
             'current': upload_count,
-            'max': MAX_DAILY_UPLOADS,
-            'can_upload': can_upload,
-            'resets_in_hours': resets_in,
-            'percentage': int((upload_count / MAX_DAILY_UPLOADS) * 100)
+            'max': None,  # unlimited
+            'can_upload': True,
+            'unlimited': True,
+            'percentage': 0
         },
         'concurrent_downloads': {
             'current': download_count,

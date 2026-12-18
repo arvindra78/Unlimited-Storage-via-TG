@@ -1,0 +1,21 @@
+{# Floating glass bottom navigation. Usage: {% set active = 'home' %}{% include "_nav.html" %} #}
+<nav class="bottom-nav" aria-label="Main">
+    <div class="flex items-stretch gap-1">
+        <a href="{{ url_for('dashboard') }}" class="nav-link{% if active == 'home' %} active{% endif %}"{% if active == 'home' %} aria-current="page"{% endif %}>
+            <span class="text-[22px] leading-none">🏠</span>
+            <span class="nav-label">Home</span>
+        </a>
+        <a href="{{ url_for('upload') }}" class="nav-link{% if active == 'upload' %} active{% endif %}"{% if active == 'upload' %} aria-current="page"{% endif %}>
+            <span class="text-[22px] leading-none">📤</span>
+            <span class="nav-label">Upload</span>
+        </a>
+        <a href="{{ url_for('files') }}" class="nav-link{% if active == 'files' %} active{% endif %}"{% if active == 'files' %} aria-current="page"{% endif %}>
+            <span class="text-[22px] leading-none">📂</span>
+            <span class="nav-label">Files</span>
+        </a>
+        <a href="{{ url_for('settings') }}" class="nav-link{% if active == 'settings' %} active{% endif %}"{% if active == 'settings' %} aria-current="page"{% endif %}>
+            <span class="text-[22px] leading-none">⚙️</span>
+            <span class="nav-label">Settings</span>
+        </a>
+    </div>
+</nav>

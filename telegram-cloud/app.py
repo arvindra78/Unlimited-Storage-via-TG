@@ -13,7 +13,7 @@ from auth_system import (
 )
 from encryption import encrypt_bot_token, decrypt_bot_token
 from rate_limiter import (
-    check_daily_upload_limit, check_file_size_limit,
+    check_file_size_limit, MAX_FILE_SIZE_MB,
     check_concurrent_download_limit, register_download_start,
     register_download_end, get_user_limits_status
 )
@@ -204,21 +204,6 @@ def upload():
     channel_id = g.user.get('channel_id')
 
     for file in files:
-        # Check rate limits per file
-        can_upload, current_count, resets_in = check_daily_upload_limit(g.user_id)
-        if not can_upload:
-            # If we've already started some uploads, return partial success
-            if created_file_ids:
-                return jsonify({
-                    'error': 'Daily upload limit reached',
-                    'message': f'You have uploaded {current_count}/20 files today. Limit resets in {resets_in} hours.',
-                    'file_ids': created_file_ids
-                }), 429
-            return jsonify({
-                'error': 'Daily upload limit reached',
-                'message': f'You have uploaded {current_count}/20 files today. Limit resets in {resets_in} hours.'
-            }), 429
-
         # Check file size
         file.seek(0, os.SEEK_END)
         file_size = file.tell()
@@ -228,7 +213,7 @@ def upload():
         if not within_limit:
             return jsonify({
                 'error': 'File too large',
-                'message': f'File is {size_mb:.1f} MB. Free plan allows max 100 MB per file.'
+                'message': f'File is {size_mb:.1f} MB. Max allowed is {MAX_FILE_SIZE_MB} MB per file.'
             }), 400
 
         filename = secure_filename(file.filename)

@@ -3,45 +3,28 @@
 {% block title %}Upload - TeleCloud{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50 py-8 px-4">
+<div class="page-wrap">
     <div class="max-w-2xl mx-auto">
         <!-- Header -->
         <div class="mb-6">
             <a href="{{ url_for('dashboard') }}"
-                class="text-ag-cyan-600 hover:text-ag-cyan-700 font-semibold inline-flex items-center gap-2">
+                class="back-link">
                 ← Back to Dashboard
             </a>
-            <h1 class="text-3xl font-bold text-slate-900 mt-4">Upload Files</h1>
-            <p class="text-slate-600 mt-1">Upload single files, multiple files, or entire folders to your private Telegram cloud</p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">Upload Files</h1>
+            <p class="text-slate-300 mt-1">Upload single files, multiple files, or entire folders to your private Telegram cloud</p>
         </div>
 
         <!-- Rate Limit Status -->
-        <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 mb-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Today's Usage</h2>
+        <div class="glass-card p-5 sm:p-6 mb-5">
+            <h2 class="text-lg font-semibold text-white mb-4">Today's Usage</h2>
 
-            <div class="mb-4">
-                <div class="flex justify-between text-sm mb-2">
-                    <span class="text-slate-600">{{ limits.daily_uploads.current }} / {{ limits.daily_uploads.max }}
-                        uploads</span>
-                    <span
-                        class="font-semibold {% if limits.daily_uploads.percentage >= 90 %}text-red-600{% elif limits.daily_uploads.percentage >= 70 %}text-amber-600{% else %}text-ag-cyan-600{% endif %}">
-                        {{ limits.daily_uploads.percentage }}%
-                    </span>
-                </div>
-                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
-                    <div class="h-full {% if limits.daily_uploads.percentage >= 90 %}bg-red-500{% elif limits.daily_uploads.percentage >= 70 %}bg-amber-500{% else %}bg-gradient-to-r from-ag-cyan-500 to-ag-blue-500{% endif %} transition-all duration-300 progress-bar"
-                        data-width="{{ limits.daily_uploads.percentage }}%"></div>
-                </div>
-                {% if not limits.daily_uploads.can_upload %}
-                <p class="text-sm text-red-600 mt-2">⚠ Daily limit reached. Resets in {{
-                    limits.daily_uploads.resets_in_hours }} hours.</p>
-                {% else %}
-                <p class="text-sm text-slate-600 mt-2">{{ limits.daily_uploads.max - limits.daily_uploads.current }}
-                    uploads remaining today</p>
-                {% endif %}
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <p class="text-sm text-slate-300"><span class="text-2xl font-extrabold text-white">{{ limits.daily_uploads.current }}</span> uploads today</p>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-cyan-400/15 border border-cyan-400/25 text-cyan-200 rounded-full shrink-0">∞ Unlimited daily uploads</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-4 text-sm text-slate-600">
+            <div class="grid grid-cols-2 gap-4 text-sm text-slate-300">
                 <div class="flex items-center gap-2">
                     <span>📊</span>
                     <span>Max size: {{ limits.file_size_limit_mb }} MB</span>
@@ -54,7 +37,7 @@
         </div>
 
         <!-- Upload Card -->
-        <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-8 mb-6">
+        <div class="glass-card p-5 sm:p-8 mb-5">
             <!-- Hidden configuration for JS -->
             <div id="js-config" class="hidden" data-max-size-mb="{{ limits.file_size_limit_mb }}"
                 data-upload-url="{{ url_for('upload') }}"
@@ -64,31 +47,29 @@
             <form id="upload-form" enctype="multipart/form-data">
                 <!-- Drop Zone -->
                 <div id="drop-zone"
-                    class="border-2 border-dashed border-slate-300 rounded-2xl p-12 text-center hover:border-ag-cyan-500 transition-all cursor-pointer">
+                    class="drop-zone p-8 sm:p-12 text-center cursor-pointer">
                     <!-- File picker (files only) -->
-                    <input type="file" id="file-input" name="file" class="hidden" multiple {% if not
-                        limits.daily_uploads.can_upload %}disabled{% endif %}>
+                    <input type="file" id="file-input" name="file" class="hidden" multiple>
                     <!-- Folder picker (entire folders) -->
-                    <input type="file" id="folder-input" name="file" class="hidden" webkitdirectory mozdirectory {% if not
-                        limits.daily_uploads.can_upload %}disabled{% endif %}>
+                    <input type="file" id="folder-input" name="file" class="hidden" webkitdirectory mozdirectory>
 
                     <div id="drop-instructions">
                         <div class="text-6xl mb-4">📁</div>
-                        <h3 class="text-xl font-semibold text-slate-900 mb-2">Choose or Drop Files / Folder</h3>
-                        <p class="text-slate-600 mb-2">Click to browse files or drag and drop here</p>
+                        <h3 class="text-xl font-semibold text-white mb-2">Choose or Drop Files / Folder</h3>
+                        <p class="text-slate-300 mb-2">Click to browse files or drag and drop here</p>
                         <button type="button" id="folder-btn"
-                            class="inline-flex items-center px-3 py-1.5 mb-2 text-sm font-semibold text-ag-cyan-700 bg-ag-cyan-50 border border-ag-cyan-100 rounded-full hover:bg-ag-cyan-100">
+                            class="inline-flex items-center min-h-[44px] px-4 py-2 mb-3 text-sm font-semibold text-cyan-200 bg-cyan-400/10 border border-cyan-400/25 rounded-full hover:bg-cyan-400/20 transition-colors">
                             Or choose a folder
                         </button>
-                        <p class="text-sm text-slate-500">Maximum file size: {{ limits.file_size_limit_mb }} MB per file</p>
+                        <p class="text-sm text-slate-400">Maximum file size: {{ limits.file_size_limit_mb }} MB per file</p>
                     </div>
 
                     <div id="file-selected" class="hidden">
                         <div class="text-6xl mb-4">📄</div>
-                        <h3 class="text-xl font-semibold text-slate-900 mb-2" id="selected-filename"></h3>
-                        <p class="text-slate-600 mb-4" id="selected-filesize"></p>
+                        <h3 class="text-xl font-semibold text-white mb-2" id="selected-filename"></h3>
+                        <p class="text-slate-300 mb-4" id="selected-filesize"></p>
                         <button type="button" id="clear-file-btn"
-                            class="text-ag-cyan-600 hover:text-ag-cyan-700 font-semibold">
+                            class="inline-flex items-center min-h-[44px] text-cyan-300 hover:text-cyan-200 font-semibold">
                             Choose Different File
                         </button>
                     </div>
@@ -96,8 +77,8 @@
 
                 <!-- Upload Button -->
                 <button type="submit" id="upload-btn"
-                    class="w-full mt-6 bg-gradient-to-r from-ag-cyan-500 via-ag-blue-500 to-ag-violet-500 text-white font-semibold px-8 py-4 rounded-xl shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    {% if not limits.daily_uploads.can_upload %}disabled{% endif %}>
+                    class="btn-primary mt-6"
+>
                     <span id="upload-text">Upload to Telegram</span>
                 </button>
             </form>
@@ -106,35 +87,35 @@
             <div id="upload-progress" class="hidden mt-6">
                 <div class="mb-2">
                     <div class="flex justify-between text-sm mb-2">
-                        <span class="text-slate-600" id="progress-label">Uploading...</span>
-                        <span class="font-semibold text-ag-cyan-600" id="progress-text">0%</span>
+                        <span class="text-slate-300" id="progress-label">Uploading...</span>
+                        <span class="font-semibold text-cyan-300" id="progress-text">0%</span>
                     </div>
-                    <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                    <div class="progress-track h-3">
                         <div id="progress-bar"
-                            class="h-full bg-gradient-to-r from-ag-cyan-500 to-blue-500 transition-all duration-300"
+                            class="progress-fill"
                             style="width: 0%"></div>
                     </div>
                 </div>
-                <p class="text-sm text-slate-600 text-center" id="upload-status">Preparing upload...</p>
+                <p class="text-sm text-slate-300 text-center" id="upload-status">Preparing upload...</p>
             </div>
 
             <!-- Error Message -->
             <div id="error-message"
-                class="hidden mt-6 bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-700"></div>
+                class="hidden mt-6 bg-red-400/10 border border-red-400/25 rounded-lg p-4 text-sm text-red-300"></div>
 
             <!-- Success Message -->
-            <div id="success-message" class="hidden mt-6 bg-green-50 border border-green-200 rounded-lg p-4">
-                <p class="text-sm text-green-700 font-semibold mb-2">✓ Upload Complete!</p>
-                <a href="{{ url_for('files') }}" class="text-ag-cyan-600 hover:text-ag-cyan-700 font-semibold text-sm">
+            <div id="success-message" class="hidden mt-6 bg-emerald-400/10 border border-emerald-400/25 rounded-lg p-4">
+                <p class="text-sm text-emerald-300 font-semibold mb-2">✓ Upload Complete!</p>
+                <a href="{{ url_for('files') }}" class="text-cyan-300 hover:text-cyan-200 font-semibold text-sm">
                     View in Files →
                 </a>
             </div>
         </div>
 
         <!-- Info Card -->
-        <div class="bg-ag-blue-50 border border-ag-blue-200 rounded-xl p-4">
-            <h3 class="font-semibold text-ag-blue-900 mb-2">How it works</h3>
-            <ul class="text-sm text-ag-blue-800 space-y-1">
+        <div class="glass-soft rounded-3xl p-5">
+            <h3 class="font-semibold text-blue-100 mb-2">How it works</h3>
+            <ul class="text-sm text-blue-200 space-y-1">
                 <li>• Files are split into 20MB chunks and uploaded to your Telegram channel</li>
                 <li>• Everything is encrypted in transit via HTTPS</li>
                 <li>• Files never touch our servers - they go directly to Telegram</li>
@@ -143,6 +124,7 @@
         </div>
     </div>
 </div>
+{% set active = 'upload' %}{% include "_nav.html" %}
 
 <script>
     const dropZone = document.getElementById('drop-zone');
@@ -193,16 +175,16 @@
     // Drag and drop
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropZone.classList.add('border-ag-cyan-500', 'bg-ag-cyan-50');
+        dropZone.classList.add('drop-active');
     });
 
     dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('border-ag-cyan-500', 'bg-ag-cyan-50');
+        dropZone.classList.remove('drop-active');
     });
 
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropZone.classList.remove('border-ag-cyan-500', 'bg-ag-cyan-50');
+        dropZone.classList.remove('drop-active');
 
         if (e.dataTransfer.files.length > 0) {
             handleFileSelect(Array.from(e.dataTransfer.files));

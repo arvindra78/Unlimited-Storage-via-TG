@@ -3,58 +3,56 @@
 {% block title %}Account Settings - TeleCloud{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50 py-8 px-4">
+<div class="page-wrap">
     <div class="max-w-2xl mx-auto">
         <!-- Header -->
         <div class="mb-6">
             <a href="{{ url_for('settings') }}"
-                class="text-ag-cyan-600 hover:text-ag-cyan-700 font-semibold inline-flex items-center gap-2">
+                class="back-link">
                 ← Back to Settings
             </a>
-            <h1 class="text-3xl font-bold text-slate-900 mt-4">Account Settings</h1>
-            <p class="text-slate-600 mt-1">Manage your email, password, and sessions</p>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">Account Settings</h1>
+            <p class="text-slate-300 mt-1">Manage your email, password, and sessions</p>
         </div>
 
         <!-- Email Card -->
-        <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 mb-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Email Address</h2>
-            <p class="text-slate-700 font-mono">{{ g.user.email }}</p>
+        <div class="glass-card p-5 sm:p-6 mb-5">
+            <h2 class="text-lg font-semibold text-white mb-4">Email Address</h2>
+            <p class="text-slate-200 font-mono">{{ g.user.email }}</p>
         </div>
 
         <!-- Password Card -->
-        <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 mb-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Password</h2>
-            <p class="text-slate-600 text-sm mb-4">Change your account password</p>
+        <div class="glass-card p-5 sm:p-6 mb-5">
+            <h2 class="text-lg font-semibold text-white mb-4">Password</h2>
+            <p class="text-slate-300 text-sm mb-4">Change your account password</p>
 
             <form method="POST" action="{{ url_for('settings_account_password') }}" class="space-y-4">
                 <div>
-                    <label for="current_password" class="block text-sm font-medium text-slate-700 mb-2">Current
+                    <label for="current_password" class="block text-sm font-medium text-slate-200 mb-2">Current
                         Password</label>
-                    <input type="password" id="current_password" name="current_password" required class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/50 
-                               focus:outline-none focus:ring-2 focus:ring-ag-cyan-500/50" placeholder="••••••••">
+                    <input type="password" id="current_password" name="current_password" required class="w-full h-[52px] px-4 rounded-2xl border border-white/12 bg-white/[0.06] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/40 focus:border-cyan-300/50 transition-all" placeholder="••••••••">
                 </div>
 
                 <div>
-                    <label for="new_password" class="block text-sm font-medium text-slate-700 mb-2">New Password</label>
-                    <input type="password" id="new_password" name="new_password" required minlength="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/50 
-                               focus:outline-none focus:ring-2 focus:ring-ag-cyan-500/50" placeholder="••••••••">
-                    <p class="text-xs text-slate-500 mt-1">At least 6 characters</p>
+                    <label for="new_password" class="block text-sm font-medium text-slate-200 mb-2">New Password</label>
+                    <input type="password" id="new_password" name="new_password" required minlength="6" class="w-full h-[52px] px-4 rounded-2xl border border-white/12 bg-white/[0.06] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/40 focus:border-cyan-300/50 transition-all" placeholder="••••••••">
+                    <p class="text-xs text-slate-400 mt-1">At least 6 characters</p>
                 </div>
 
                 <button type="submit"
-                    class="w-full bg-gradient-to-r from-ag-cyan-500 via-ag-blue-500 to-ag-violet-500 text-white font-semibold px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all">
+                    class="btn-primary">
                     Change Password
                 </button>
             </form>
         </div>
 
         <!-- Active Sessions Card -->
-        <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 mb-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Active Sessions ({{ sessions|length }})</h2>
+        <div class="glass-card p-5 sm:p-6 mb-5">
+            <h2 class="text-lg font-semibold text-white mb-4">Active Sessions ({{ sessions|length }})</h2>
 
             <div class="space-y-3">
                 {% for sess in sessions %}
-                <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl">
+                <div class="flex items-center justify-between gap-3 p-4 glass-soft rounded-2xl">
                     <div class="flex items-center gap-3">
                         <div class="text-2xl">
                             {% if 'Chrome' in sess.user_agent %}🌐
@@ -63,12 +61,12 @@
                             {% else %}💻{% endif %}
                         </div>
                         <div>
-                            <p class="font-medium text-slate-900">{{ sess.user_agent[:30] }}...</p>
-                            <p class="text-sm text-slate-600">{{ sess.ip_address }} • {{ sess.last_active }}</p>
+                            <p class="font-medium text-white">{{ sess.user_agent[:30] }}...</p>
+                            <p class="text-sm text-slate-300">{{ sess.ip_address }} • {{ sess.last_active }}</p>
                         </div>
                     </div>
                     <button onclick="revokeSession({{ sess.id }})"
-                        class="text-red-600 hover:text-red-700 font-semibold text-sm">
+                        class="inline-flex items-center min-h-[44px] px-2 text-red-300 hover:text-red-200 font-semibold text-sm shrink-0">
                         Revoke
                     </button>
                 </div>
@@ -78,7 +76,7 @@
             {% if sessions|length > 1 %}
             <form method="POST" action="{{ url_for('revoke_all_sessions') }}" class="mt-4">
                 <button type="submit"
-                    class="w-full bg-red-100 text-red-700 font-semibold px-6 py-3 rounded-xl hover:bg-red-200 transition-all">
+                    class="btn-danger w-full">
                     Logout Everywhere
                 </button>
             </form>
@@ -87,6 +85,7 @@
     </div>
 </div>
 
+{% set active = 'settings' %}{% include "_nav.html" %}
 <script>
     async function revokeSession(sessionId) {
         if (!confirm('Revoke this session?')) return;

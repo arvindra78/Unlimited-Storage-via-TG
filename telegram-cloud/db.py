@@ -102,8 +102,8 @@ def migrate_to_v2(conn):
             
             -- Limits (free tier defaults)
             max_concurrent_streams INTEGER DEFAULT 1,
-            max_file_size_mb INTEGER DEFAULT 100,
-            max_daily_uploads INTEGER DEFAULT 20
+            max_file_size_mb INTEGER DEFAULT 500,
+            max_daily_uploads INTEGER DEFAULT -1  -- -1 = unlimited
         )
     ''')
     

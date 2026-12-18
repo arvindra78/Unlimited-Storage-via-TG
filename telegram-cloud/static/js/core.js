@@ -17,10 +17,10 @@ function formatDuration(seconds) {
 
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
-    const bgClass = type === 'success' ? 'bg-emerald-500' :
-        type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+    const bgClass = type === 'success' ? 'bg-emerald-500/85' :
+        type === 'error' ? 'bg-red-500/85' : 'bg-blue-500/85';
 
-    toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-xl shadow-lg text-white font-medium z-50 ${bgClass}`;
+    toast.className = `fixed inset-x-4 bottom-28 sm:inset-x-auto sm:right-4 sm:bottom-6 px-5 py-3.5 rounded-2xl shadow-2xl text-white font-medium z-[60] backdrop-blur-xl border border-white/25 ${bgClass}`;
     toast.textContent = message;
     toast.style.animation = 'slideUp 0.3s ease-out';
 
@@ -36,7 +36,7 @@ function showToast(message, type = 'info') {
 
 // Auto-hide flash messages
 document.addEventListener('DOMContentLoaded', () => {
-    const flashMessages = document.getElementById('flashMessages');
+    const flashMessages = document.getElementById('flash-messages');
     if (flashMessages) {
         setTimeout(() => {
             flashMessages.style.opacity = '0';
