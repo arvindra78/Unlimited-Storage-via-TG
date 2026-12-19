@@ -1,10 +1,10 @@
 import os
-import sqlite3
-import json
+import dotenv
+dotenv.load_dotenv()
 from flask import Flask, render_template, request, redirect, url_for, session, g, Response, jsonify, flash
 from werkzeug.utils import secure_filename
 
-from db import get_db, close_db, init_db, get_user, get_user_files, get_user_file
+from db import get_db, close_db, init_db, get_user, get_user_files, get_user_file, create_file, get_total_size
 from auth_system import (
     login_required, onboarding_required, credentials_required,
     register_user, login_user, destroy_session, destroy_all_user_sessions,
@@ -13,16 +13,13 @@ from auth_system import (
 )
 from encryption import encrypt_bot_token, decrypt_bot_token
 from rate_limiter import (
-    check_daily_upload_limit, check_file_size_limit,
+    check_file_size_limit,
     check_concurrent_download_limit, register_download_start,
     register_download_end, get_user_limits_status
 )
 from uploader import start_upload
 import downloader
 from telegram_client import TelegramClient
-import dotenv
-dotenv.load_dotenv()
-
 # Init App
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key-CHANGE-IN-PRODUCTION')
@@ -204,21 +201,6 @@ def upload():
     channel_id = g.user.get('channel_id')
 
     for file in files:
-        # Check rate limits per file
-        can_upload, current_count, resets_in = check_daily_upload_limit(g.user_id)
-        if not can_upload:
-            # If we've already started some uploads, return partial success
-            if created_file_ids:
-                return jsonify({
-                    'error': 'Daily upload limit reached',
-                    'message': f'You have uploaded {current_count}/20 files today. Limit resets in {resets_in} hours.',
-                    'file_ids': created_file_ids
-                }), 429
-            return jsonify({
-                'error': 'Daily upload limit reached',
-                'message': f'You have uploaded {current_count}/20 files today. Limit resets in {resets_in} hours.'
-            }), 429
-
         # Check file size
         file.seek(0, os.SEEK_END)
         file_size = file.tell()
@@ -228,7 +210,7 @@ def upload():
         if not within_limit:
             return jsonify({
                 'error': 'File too large',
-                'message': f'File is {size_mb:.1f} MB. Free plan allows max 100 MB per file.'
+                'message': f'File is {size_mb:.1f} MB. Maximum file size is 500 MB.'
             }), 400
 
         filename = secure_filename(file.filename)
@@ -240,13 +222,7 @@ def upload():
         file.save(temp_path)
 
         # Create DB Entry with user_id
-        db = get_db()
-        cursor = db.execute('''
-            INSERT INTO files (user_id, filename, size, chunks, status, message_ids, chunk_hashes) 
-            VALUES (?, ?, ?, 0, 'uploading', '[]', '[]')
-        ''', (g.user_id, filename, file_size))
-        db.commit()
-        file_id = cursor.lastrowid
+        file_id = create_file(g.user_id, filename, file_size)
         created_file_ids.append(file_id)
 
         # Start Background Upload (threaded)
@@ -297,9 +273,6 @@ def download_file(file_id):
     if not file:
         return "File not found", 404
     
-    # Register download start
-    register_download_start(g.user_id, file_id)
-    
     try:
         db = get_db()
         
@@ -316,7 +289,10 @@ def download_file(file_id):
         
         if 'error' in download_data:
             return download_data['error'], download_data['code']
-        
+
+        # Register only once the download is ready to stream.
+        register_download_start(g.user_id, file_id)
+
         response = Response(
             downloader.create_download_stream(download_data),
             mimetype='application/octet-stream',
@@ -332,9 +308,12 @@ def download_file(file_id):
         
         response.direct_passthrough = True
         
-        # Register download end when response completes
-        # Note: This is approximate, actual completion tracking would need streaming wrapper
-        register_download_end(g.user_id, file_id)
+        # Keep the concurrent-download slot until the response stream closes.
+        download_user_id = g.user_id
+        def close_download_slot():
+            with app.app_context():
+                register_download_end(download_user_id, file_id)
+        response.call_on_close(close_download_slot)
         
         return response
         
@@ -361,7 +340,7 @@ def delete_file(file_id):
         bot_token = decrypt_bot_token(encrypted_token)
         channel_id = g.user.get('channel_id')
         
-        message_ids = json.loads(file['message_ids'])
+        message_ids = file.get('message_ids') or []
         client = TelegramClient(token=bot_token, channel_id=channel_id)
         
         for msg_id in message_ids:
@@ -374,8 +353,7 @@ def delete_file(file_id):
 
     # Delete from DB
     db = get_db()
-    db.execute('DELETE FROM files WHERE id = ? AND user_id = ?', (file_id, g.user_id))
-    db.commit()
+    db.files.delete_one({'_id': int(file_id), 'user_id': int(g.user_id)})
     
     return jsonify({'success': True})
 
@@ -489,8 +467,7 @@ def settings_account_password():
     # Update password
     new_hash = hash_password(new_password)
     db = get_db()
-    db.execute('UPDATE users SET password_hash = ? WHERE id = ?', (new_hash, g.user_id))
-    db.commit()
+    db.users.update_one({'_id': int(g.user_id)}, {'$set': {'password_hash': new_hash}})
     
     flash('Password changed successfully', 'success')
     return redirect(url_for('settings_account'))
@@ -500,8 +477,7 @@ def settings_account_password():
 def revoke_session(session_id):
     """Revoke specific session"""
     db = get_db()
-    db.execute('DELETE FROM sessions WHERE id = ? AND user_id = ?', (session_id, g.user_id))
-    db.commit()
+    db.sessions.delete_one({'_id': int(session_id), 'user_id': int(g.user_id)})
     
     return jsonify({'success': True})
 
@@ -522,8 +498,8 @@ def settings_limits():
     
     # Get usage stats
     db = get_db()
-    total_files = db.execute('SELECT COUNT(*) FROM files WHERE user_id = ?', (g.user_id,)).fetchone()[0]
-    total_size = db.execute('SELECT SUM(size) FROM files WHERE user_id = ?', (g.user_id,)).fetchone()[0] or 0
+    total_files = db.files.count_documents({'user_id': int(g.user_id)})
+    total_size = get_total_size({'user_id': int(g.user_id)})
     
     return render_template('settings/limits.html', 
                          limits=limits, 
@@ -536,9 +512,9 @@ def settings_limits():
 def health():
     """System health (public, no auth)"""
     db = get_db()
-    total_users = db.execute('SELECT COUNT(*) FROM users').fetchone()[0]
-    total_files = db.execute('SELECT COUNT(*) FROM files').fetchone()[0]
-    total_size = db.execute('SELECT SUM(size) FROM files').fetchone()[0] or 0
+    total_users = db.users.count_documents({})
+    total_files = db.files.count_documents({})
+    total_size = get_total_size()
     
     return render_template('health.html', 
                          total_users=total_users,

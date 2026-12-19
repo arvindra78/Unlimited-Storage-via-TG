@@ -5,3 +5,4 @@ waitress==3.0.0
 bcrypt==4.1.2
 cryptography==42.0.2
 pyrogram==2.0.106
+pymongo==4.10.1

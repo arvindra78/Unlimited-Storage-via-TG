@@ -5,10 +5,10 @@ Handles user registration, login, session management, and decorators.
 
 import bcrypt
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import session, redirect, url_for, g, request
-from db import get_db, get_user, get_user_by_email, create_user
+from db import get_db, get_user, get_user_by_email, create_user, next_id
 
 # Session configuration
 SESSION_LIFETIME_HOURS = 24
@@ -34,66 +34,63 @@ def create_session(user_id, ip_address=None, user_agent=None):
     """Create new session for user"""
     db = get_db()
     token = generate_session_token()
-    expires_at = datetime.now() + timedelta(hours=SESSION_LIFETIME_HOURS)
-    
-    db.execute('''
-        INSERT INTO sessions (user_id, session_token, ip_address, user_agent, expires_at)
-        VALUES (?, ?, ?, ?, ?)
-    ''', (user_id, token, ip_address, user_agent, expires_at))
-    db.commit()
+    now = datetime.now(timezone.utc)
+    db.sessions.insert_one({
+        '_id': next_id(db, 'sessions'),
+        'user_id': int(user_id),
+        'session_token': token,
+        'ip_address': ip_address,
+        'user_agent': user_agent,
+        'created_at': now,
+        'last_active': now,
+        'expires_at': now + timedelta(hours=SESSION_LIFETIME_HOURS),
+    })
     
     return token
 
 def validate_session(session_token):
     """Validate session token and return user_id if valid"""
     db = get_db()
-    session_data = db.execute('''
-        SELECT user_id, expires_at FROM sessions 
-        WHERE session_token = ?
-    ''', (session_token,)).fetchone()
+    session_data = db.sessions.find_one({'session_token': session_token})
     
     if not session_data:
         return None
     
     # Check expiry
-    expires_at = datetime.fromisoformat(session_data['expires_at'])
-    if datetime.now() > expires_at:
+    expires_at = session_data['expires_at']
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) > expires_at:
         # Session expired, delete it
-        db.execute('DELETE FROM sessions WHERE session_token = ?', (session_token,))
-        db.commit()
+        db.sessions.delete_one({'session_token': session_token})
         return None
     
     # Update last_active
-    db.execute('''
-        UPDATE sessions SET last_active = CURRENT_TIMESTAMP 
-        WHERE session_token = ?
-    ''', (session_token,))
-    db.commit()
+    db.sessions.update_one({'session_token': session_token}, {'$set': {'last_active': datetime.now(timezone.utc)}})
     
-    return session_data['user_id']
+    return int(session_data['user_id'])
 
 def destroy_session(session_token):
     """Destroy a session"""
     db = get_db()
-    db.execute('DELETE FROM sessions WHERE session_token = ?', (session_token,))
-    db.commit()
+    db.sessions.delete_one({'session_token': session_token})
 
 def destroy_all_user_sessions(user_id):
     """Destroy all sessions for a user (logout everywhere)"""
     db = get_db()
-    db.execute('DELETE FROM sessions WHERE user_id = ?', (user_id,))
-    db.commit()
+    db.sessions.delete_many({'user_id': int(user_id)})
 
 def get_user_sessions(user_id):
     """Get all active sessions for a user"""
     db = get_db()
-    sessions = db.execute('''
-        SELECT id, ip_address, user_agent, created_at, last_active 
-        FROM sessions 
-        WHERE user_id = ? AND expires_at > CURRENT_TIMESTAMP
-        ORDER BY last_active DESC
-    ''', (user_id,)).fetchall()
-    return [dict(s) for s in sessions]
+    now = datetime.now(timezone.utc)
+    sessions = list(db.sessions.find(
+        {'user_id': int(user_id), 'expires_at': {'$gt': now}},
+        {'ip_address': 1, 'user_agent': 1, 'created_at': 1, 'last_active': 1},
+    ).sort('last_active', -1))
+    for item in sessions:
+        item['id'] = item.pop('_id')
+    return sessions
 
 def register_user(email, password, bot_token_encrypted=None, channel_id=None):
     """
@@ -144,40 +141,32 @@ def login_user(email, password):
     
     # Update last_login
     db = get_db()
-    db.execute('UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?', (user['id'],))
-    db.commit()
+    db.users.update_one({'_id': int(user['id'])}, {'$set': {'last_login': datetime.now(timezone.utc)}})
     
     return user['id'], session_token, None
 
 def update_user_telegram_credentials(user_id, bot_token_encrypted, channel_id, verified=False):
     """Update user's Telegram credentials"""
     db = get_db()
-    db.execute('''
-        UPDATE users 
-        SET bot_token_encrypted = ?, 
-            channel_id = ?, 
-            credentials_verified = ?,
-            credentials_verified_at = CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END
-        WHERE id = ?
-    ''', (bot_token_encrypted, channel_id, 1 if verified else 0, verified, user_id))
-    db.commit()
+    db.users.update_one({'_id': int(user_id)}, {'$set': {
+        'bot_token_encrypted': bot_token_encrypted,
+        'channel_id': channel_id,
+        'credentials_verified': int(bool(verified)),
+        'credentials_verified_at': datetime.now(timezone.utc) if verified else None,
+    }})
 
 def mark_credentials_verified(user_id, verified=True):
     """Mark user's Telegram credentials as verified or broken"""
     db = get_db()
-    db.execute('''
-        UPDATE users 
-        SET credentials_verified = ?,
-            credentials_verified_at = CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE NULL END
-        WHERE id = ?
-    ''', (1 if verified else 0, verified, user_id))
-    db.commit()
+    db.users.update_one({'_id': int(user_id)}, {'$set': {
+        'credentials_verified': int(bool(verified)),
+        'credentials_verified_at': datetime.now(timezone.utc) if verified else None,
+    }})
 
 def mark_onboarding_complete(user_id):
     """Mark user's onboarding as complete"""
     db = get_db()
-    db.execute('UPDATE users SET onboarding_completed = 1 WHERE id = ?', (user_id,))
-    db.commit()
+    db.users.update_one({'_id': int(user_id)}, {'$set': {'onboarding_completed': 1}})
 
 # Decorators
 

@@ -21,36 +21,7 @@
                 <h2 class="text-lg font-semibold text-slate-900">Current Plan</h2>
                 <span class="px-3 py-1 bg-ag-cyan-100 text-ag-cyan-700 rounded-full text-sm font-semibold">Free</span>
             </div>
-            <p class="text-slate-600 text-sm">You're on the free plan with generous limits for personal use.</p>
-        </div>
-
-        <!-- Daily Uploads -->
-        <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 mb-6">
-            <h2 class="text-lg font-semibold text-slate-900 mb-4">Daily Uploads</h2>
-
-            <div class="mb-4">
-                <div class="flex justify-between text-sm mb-2">
-                    <span class="text-slate-600">{{ limits.daily_uploads.current }} / {{ limits.daily_uploads.max }}
-                        uploads today</span>
-                    <span
-                        class="font-semibold {% if limits.daily_uploads.percentage >= 90 %}text-red-600{% elif limits.daily_uploads.percentage >= 70 %}text-amber-600{% else %}text-ag-cyan-600{% endif %}">
-                        {{ limits.daily_uploads.percentage }}%
-                    </span>
-                </div>
-                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
-                    <div class="h-full {% if limits.daily_uploads.percentage >= 90 %}bg-red-500{% elif limits.daily_uploads.percentage >= 70 %}bg-amber-500{% else %}bg-gradient-to-r from-ag-cyan-500 to-blue-500{% endif %} transition-all duration-300"
-                        style="width: {{ limits.daily_uploads.percentage }}%"></div>
-                </div>
-                {% if limits.daily_uploads.current >= limits.daily_uploads.max %}
-                <p class="text-sm text-red-600 mt-2">⚠ Daily limit reached. Resets in {{
-                    limits.daily_uploads.resets_in_hours }} hours.</p>
-                {% elif limits.daily_uploads.percentage >= 70 %}
-                <p class="text-sm text-amber-600 mt-2">⚠ Approaching daily limit. {{ limits.daily_uploads.max -
-                    limits.daily_uploads.current }} uploads remaining.</p>
-                {% else %}
-                <p class="text-sm text-slate-600 mt-2">Resets in {{ limits.daily_uploads.resets_in_hours }} hours</p>
-                {% endif %}
-            </div>
+            <p class="text-slate-600 text-sm">Unlimited uploads with a maximum size of 500 MB per file.</p>
         </div>
 
         <!-- Concurrent Downloads -->

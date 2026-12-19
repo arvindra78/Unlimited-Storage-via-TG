@@ -1,12 +1,10 @@
 import os
 import time
-import json
-import sqlite3
 import threading
 from utils.chunker import yield_chunks, calculate_total_chunks, get_file_size
 from utils.hasher import calculate_sha256, calculate_file_hash
 from telegram_client import TelegramClient
-from db import DB_PATH
+from db import get_database
 
 class UploadWorker(threading.Thread):
     def __init__(self, user_id, file_id, temp_path, filename, bot_token, channel_id):
@@ -21,9 +19,8 @@ class UploadWorker(threading.Thread):
     def run(self):
         print(f"[UploadWorker] Starting upload for {self.filename} (ID: {self.file_id})")
         
-        # New DB connection for thread
-        conn = sqlite3.connect(DB_PATH)
-        c = conn.cursor()
+        # Use the shared, thread-safe Mongo client in this worker.
+        db = get_database()
         
         try:
             # 1. State: Uploading (Already set by caller, but we verify or update)
@@ -41,9 +38,9 @@ class UploadWorker(threading.Thread):
             # Calculate full file hash (optional but good for integrity)
             full_hash = calculate_file_hash(self.temp_path)
 
-            c.execute('UPDATE files SET size=?, chunks=?, file_hash=? WHERE id=?', 
-                      (size, total_chunks, full_hash, self.file_id))
-            conn.commit()
+            db.files.update_one({'_id': int(self.file_id)}, {'$set': {
+                'size': size, 'chunks': total_chunks, 'file_hash': full_hash
+            }})
 
             message_ids = []
             chunk_hashes = []
@@ -72,12 +69,11 @@ class UploadWorker(threading.Thread):
                 message_ids.append(msg_id)
                 chunk_hashes.append(chunk_hash)
                 
-                c.execute('''
-                    UPDATE files 
-                    SET uploaded_chunks=?, message_ids=?, chunk_hashes=? 
-                    WHERE id=?
-                ''', (chunk_index, json.dumps(message_ids), json.dumps(chunk_hashes), self.file_id))
-                conn.commit()
+                db.files.update_one({'_id': int(self.file_id)}, {'$set': {
+                    'uploaded_chunks': chunk_index,
+                    'message_ids': message_ids,
+                    'chunk_hashes': chunk_hashes,
+                }})
                 
                 print(f"[UploadWorker] Uploaded chunk {chunk_index}/{total_chunks} for {self.filename}")
                 
@@ -85,22 +81,18 @@ class UploadWorker(threading.Thread):
                 time.sleep(1.5)
 
             # 3. Completion
-            c.execute("UPDATE files SET status='completed' WHERE id=?", (self.file_id,))
-            conn.commit()
+            db.files.update_one({'_id': int(self.file_id)}, {'$set': {'status': 'completed'}})
             print(f"[UploadWorker] Completed upload for {self.filename}")
 
         except Exception as e:
             print(f"[UploadWorker] Failed upload for {self.filename}: {e}")
-            c.execute("UPDATE files SET status='failed' WHERE id=?", (self.file_id,))
+            db.files.update_one({'_id': int(self.file_id)}, {'$set': {'status': 'failed'}})
             
             # Detect 401 Unauthorized or similar token issues
             if "401" in str(e) or "Unauthorized" in str(e):
                 print(f"[UploadWorker] Detected invalid credentials for user {self.user_id}")
-                c.execute("UPDATE users SET credentials_verified = 0 WHERE id = ?", (self.user_id,))
-            
-            conn.commit()
+                db.users.update_one({'_id': int(self.user_id)}, {'$set': {'credentials_verified': 0}})
         finally:
-            conn.close()
             # Clean up temp file
             if os.path.exists(self.temp_path):
                 try:

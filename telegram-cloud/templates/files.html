@@ -109,6 +109,7 @@
                     <div class="flex gap-2 flex-shrink-0">
                         {% if file.status == 'completed' %}
                         <a href="{{ url_for('download_file', file_id=file.id) }}"
+                            data-progressive-download data-filename="{{ file.filename }}"
                             class="px-4 py-2 bg-gradient-to-r from-ag-cyan-500 to-blue-500 text-white font-semibold rounded-xl hover:shadow-lg transition-all">
                             Download
                         </a>

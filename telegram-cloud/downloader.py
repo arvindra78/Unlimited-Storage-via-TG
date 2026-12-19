@@ -1,4 +1,3 @@
-import json
 import requests
 import hashlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -16,7 +15,7 @@ def prepare_download_data(file_id, db_connection, bot_token, channel_id):
     This function operates WITHIN the Flask request context.
     Returns a dict with all data needed for streaming.
     """
-    row = db_connection.execute('SELECT * FROM files WHERE id = ?', (file_id,)).fetchone()
+    row = db_connection.files.find_one({'_id': int(file_id)})
     
     if not row:
         return None
@@ -24,8 +23,8 @@ def prepare_download_data(file_id, db_connection, bot_token, channel_id):
     if row['status'] != 'completed':
         return {'error': 'File not ready for download', 'code': 400}
         
-    message_ids = json.loads(row['message_ids'])
-    chunk_hashes = json.loads(row['chunk_hashes'])
+    message_ids = row.get('message_ids') or []
+    chunk_hashes = row.get('chunk_hashes') or []
     
     if not message_ids:
         return {'error': 'No chunks found for file', 'code': 500}
@@ -221,5 +220,5 @@ def get_file_info(file_id, db_connection):
     Retrieve file metadata from database.
     MUST be called within Flask request context.
     """
-    row = db_connection.execute('SELECT * FROM files WHERE id = ?', (file_id,)).fetchone()
+    row = db_connection.files.find_one({'_id': int(file_id)})
     return row

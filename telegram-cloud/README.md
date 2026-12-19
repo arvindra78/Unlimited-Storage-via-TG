@@ -41,12 +41,21 @@ npm install
 
 2. **Configure environment** (`.env`):
 ```env
-SECRET_KEY=your-secret-key
-ADMIN_PASSWORD=your-password
-BOT_TOKEN=your-bot-token
-CHANNEL_ID=your-channel-id
-UPLOAD_FOLDER=temp_uploads
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/
+MONGODB_DATABASE=telecloud
+SECRET_KEY=replace-with-a-long-random-secret
 ```
+
+`MONGODB_URI` is the MongoDB connection string. `MONGODB_DATABASE` is optional and defaults to `telecloud`. Keep `SECRET_KEY` too: the app uses it to protect sessions and encrypt each account's Telegram bot token. Keep the existing key when moving accounts so their saved Telegram credentials can still be decrypted. `UPLOAD_FOLDER` is optional; it defaults to `temp_uploads`. The old global `ADMIN_PASSWORD`, `BOT_TOKEN`, `CHANNEL_ID`, and `CHUNK_SIZE` entries are not needed by the account-based app.
+
+Accounts, sessions, and file metadata are stored in MongoDB. File contents remain in each user's private Telegram channel. To copy existing SQLite records, first run a dry run, then apply the insert-only migration:
+
+```bash
+python migrate_sqlite_to_mongodb.py
+python migrate_sqlite_to_mongodb.py --apply
+```
+
+Set `SQLITE_PATH` if the source database is not `cloud.db`. Existing MongoDB documents are preserved. For deployments behind a reverse proxy, allow request bodies of at least 500 MB to support the per-file upload limit.
 
 3. **Build CSS**:
 ```bash
@@ -64,18 +73,19 @@ python app.py
 
 ### Login
 - Navigate to http://localhost:5000
-- Enter your admin password
-- Access the dashboard
+- Create an account or sign in
+- Connect your Telegram bot and private channel during setup
 
 ### Upload Files
 - Click the upload area on the dashboard
-- Select a file (any size)
+- Select files up to 500 MB each
 - Watch real-time progress as it chunks and uploads
 - Files appear in the list when complete
 
 ### Download Files
 - Click the download icon next to any file
 - Enjoy true streaming direct from Telegram CDN
+- Browsers with the File System Access API show an in-page progress bar while streaming to disk
 - Compatible with download managers (IDM, etc.)
 
 ### Delete Files
@@ -93,8 +103,8 @@ python app.py
                            │
                            ▼
                     ┌─────────────┐
-                    │   SQLite    │
-                    │  Database   │
+                    │  MongoDB    │
+                    │  Metadata   │
                     └─────────────┘
 ```
 
@@ -157,8 +167,9 @@ npm run build:css
 
 ### Upload fails
 - Check `temp_uploads/` folder exists
-- Verify bot token in `.env`
-- Check channel ID is correct
+- Verify the bot token in Telegram settings
+- Check the channel ID and bot permissions
+- Check the MongoDB connection string if the app cannot start
 
 ### Download slow
 - Ensure bot is admin in channel
@@ -169,11 +180,10 @@ npm run build:css
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `SECRET_KEY` | Flask session secret | `dev-secret-key-12345` |
-| `ADMIN_PASSWORD` | Login password | `your-secure-password` |
-| `BOT_TOKEN` | Telegram bot token | `1234567890:ABC...` |
-| `CHANNEL_ID` | Private channel ID | `-100123456789` |
-| `UPLOAD_FOLDER` | Temp upload directory | `temp_uploads` |
+| `MONGODB_URI` | MongoDB connection string | `mongodb+srv://...` |
+| `MONGODB_DATABASE` | MongoDB database name | `telecloud` |
+| `SECRET_KEY` | Flask session and credential encryption key | A long random secret |
+| `UPLOAD_FOLDER` | Temporary upload directory (optional) | `temp_uploads` |
 
 ## 🚧 Development
 

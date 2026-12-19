@@ -8,6 +8,15 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('telecloud-theme');
+            document.documentElement.dataset.theme = savedTheme === 'black' ? 'black' : 'white';
+        } catch (_) {
+            document.documentElement.dataset.theme = 'white';
+        }
+    </script>
 </head>
 
 <body class="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50">
@@ -49,9 +58,39 @@
 
     {% block content %}{% endblock %}
 
+    {% if request.endpoint != 'dashboard' %}
+    <button type="button" id="theme-toggle" class="theme-toggle floating-theme-toggle" aria-label="Switch to black theme">
+        <span class="theme-symbol" aria-hidden="true">◐</span>
+        <span class="theme-label">Black theme</span>
+    </button>
+    {% endif %}
+
     {% block scripts %}
     <script src="{{ url_for('static', filename='js/core.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/downloads.js') }}"></script>
     {% endblock %}
+    <script>
+        (() => {
+            const toggle = document.getElementById('theme-toggle');
+            const applyTheme = (theme) => {
+                const black = theme === 'black';
+                document.documentElement.dataset.theme = black ? 'black' : 'white';
+                if (toggle) {
+                    toggle.setAttribute('aria-label', `Switch to ${black ? 'white' : 'black'} theme`);
+                    toggle.setAttribute('title', `Switch to ${black ? 'white' : 'black'} theme`);
+                    toggle.querySelector('.theme-symbol').textContent = black ? '☼' : '◐';
+                    toggle.querySelector('.theme-label').textContent = black ? 'White theme' : 'Black theme';
+                }
+            };
+            const currentTheme = document.documentElement.dataset.theme === 'black' ? 'black' : 'white';
+            applyTheme(currentTheme);
+            toggle?.addEventListener('click', () => {
+                const nextTheme = document.documentElement.dataset.theme === 'black' ? 'white' : 'black';
+                try { localStorage.setItem('telecloud-theme', nextTheme); } catch (_) { /* Keep this session's choice. */ }
+                applyTheme(nextTheme);
+            });
+        })();
+    </script>
 </body>
 
 </html>

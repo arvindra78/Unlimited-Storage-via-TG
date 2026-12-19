@@ -9,13 +9,17 @@
         <div class="container mx-auto px-4 max-w-4xl">
             <div class="flex items-center justify-between h-16">
                 <div class="flex items-center gap-2">
-                    <div
-                        class="text-xl font-bold bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent">
-                        TeleCloud
+                    <div class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none"><path d="M5 7.5A2.5 2.5 0 0 1 7.5 5h9A2.5 2.5 0 0 1 19 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 16.5v-9Z" stroke="currentColor" stroke-width="1.8"/><path d="m8 14 2.4-2.4a1 1 0 0 1 1.4 0L16 16M8 9h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </div>
+                    <div class="text-xl font-bold text-slate-900">TeleCloud</div>
                 </div>
 
                 <div class="flex items-center gap-4">
+                    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch to black theme">
+                        <span class="theme-symbol" aria-hidden="true">◐</span>
+                        <span class="theme-label">Black theme</span>
+                    </button>
                     <div class="hidden sm:flex flex-col items-end">
                         <span class="text-xs text-slate-500">Logged in as</span>
                         <span class="text-sm font-medium text-slate-700">{{ g.user.email }}</span>
@@ -30,6 +34,17 @@
     </header>
 
     <main class="container mx-auto px-4 max-w-4xl mt-6 space-y-6">
+        <section class="dashboard-intro">
+            <div>
+                <p class="eyebrow">PERSONAL STORAGE</p>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Your files, in one place.</h1>
+                <p class="text-slate-600">A clear view of your cloud and recent activity.</p>
+            </div>
+            <a href="{{ url_for('upload') }}" class="intro-upload">
+                <span aria-hidden="true">＋</span> Upload files
+            </a>
+        </section>
+
         <!-- Connection Status Banner -->
         {% if not credentials_ok %}
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4">
@@ -52,29 +67,21 @@
             <!-- Usage Card -->
             <div class="bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-lg p-6">
                 <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-sm font-medium text-slate-600">Daily Uploads</h2>
-                    <span class="text-xs font-semibold px-2 py-1 bg-ag-cyan-100 text-ag-cyan-700 rounded-lg">
-                        {{ limits.daily_uploads.current }}/{{ limits.daily_uploads.max }}
-                    </span>
-                </div>
-
-                <div class="mb-4">
-                    <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-gradient-to-r from-ag-cyan-500 to-blue-500 transition-all duration-500 progress-bar"
-                            data-width="{{ limits.daily_uploads.percentage }}%"></div>
-                    </div>
+                    <h2 class="text-sm font-medium text-slate-600">Storage overview</h2>
+                    <span class="text-xs font-semibold px-2 py-1 bg-ag-cyan-100 text-ag-cyan-700 rounded-lg">No daily cap</span>
                 </div>
 
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-2xl font-bold">{{ completed_files }}</p>
-                        <p class="text-xs text-slate-500">Total Files Uploaded</p>
+                        <p class="text-xs text-slate-500">Files in your cloud</p>
                     </div>
                     <div class="text-right">
                         <p class="text-2xl font-bold">{{ (total_size / (1024**3))|round(2) }} GB</p>
-                        <p class="text-xs text-slate-500">Total Storage Used</p>
+                        <p class="text-xs text-slate-500">Storage used</p>
                     </div>
                 </div>
+                <p class="mt-4 text-xs text-slate-500">Up to 500 MB per file</p>
             </div>
 
             <!-- Download Streams Card -->
@@ -155,7 +162,8 @@
                         <div class="flex gap-2">
                             {% if file.status == 'completed' %}
                             <a href="{{ url_for('download_file', file_id=file.id) }}"
-                                class="w-10 h-10 rounded-xl bg-ag-cyan-50 text-ag-cyan-600 flex items-center justify-center hover:bg-ag-cyan-100 transition-colors">
+                                data-progressive-download data-filename="{{ file.filename }}"
+                                class="w-10 h-10 rounded-xl bg-ag-cyan-50 text-ag-cyan-600 flex items-center justify-center hover:bg-ag-cyan-100 transition-colors" aria-label="Download {{ file.filename }}">
                                 ⬇️
                             </a>
                             {% endif %}

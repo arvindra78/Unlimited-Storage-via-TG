@@ -1,38 +1,10 @@
-"""
-Rate limiting system for TeleCloud.
-Enforces free-tier limits: 20 uploads/day, 1 concurrent download, 100MB file size.
-"""
+"""Download concurrency and per-file size limits for TeleCloud."""
 
-from datetime import datetime, timedelta
-from db import get_db
+from datetime import datetime, timedelta, timezone
+from db import get_db, next_id
 
-# Free tier limits
-MAX_DAILY_UPLOADS = 20
 MAX_CONCURRENT_DOWNLOADS = 1
-MAX_FILE_SIZE_MB = 100
-
-def check_daily_upload_limit(user_id):
-    """
-    Check if user can upload more files today.
-    Returns (can_upload: bool, current_count: int, resets_in_hours: int)
-    """
-    db = get_db()
-    
-    # Count uploads today
-    result = db.execute('''
-        SELECT COUNT(*) as count FROM files 
-        WHERE user_id = ? AND DATE(created_at) = DATE('now')
-    ''', (user_id,)).fetchone()
-    
-    current_count = result['count'] if result else 0
-    can_upload = current_count < MAX_DAILY_UPLOADS
-    
-    # Calculate hours until reset (midnight UTC)
-    now = datetime.utcnow()
-    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    resets_in_hours = int((tomorrow - now).total_seconds() / 3600)
-    
-    return can_upload, current_count, resets_in_hours
+MAX_FILE_SIZE_MB = 500
 
 def check_file_size_limit(file_size_bytes):
     """
@@ -45,44 +17,32 @@ def check_file_size_limit(file_size_bytes):
 def get_active_downloads(user_id):
     """
     Get count of active downloads for user.
-    Uses rate_limits table to track active downloads.
+    Uses MongoDB rate_limits documents to track active downloads.
     """
     db = get_db()
     
     # Clean up old entries (older than 1 hour are considered stale)
-    db.execute('''
-        DELETE FROM rate_limits 
-        WHERE user_id = ? 
-        AND limit_type = 'download' 
-        AND window_start < datetime('now', '-1 hour')
-    ''', (user_id,))
-    db.commit()
+    db.rate_limits.delete_many({
+        'user_id': int(user_id),
+        'limit_type': 'download',
+        'window_start': {'$lt': datetime.now(timezone.utc) - timedelta(hours=1)},
+    })
     
     # Count active downloads
-    result = db.execute('''
-        SELECT COUNT(*) as count FROM rate_limits 
-        WHERE user_id = ? AND limit_type = 'download'
-    ''', (user_id,)).fetchone()
-    
-    return result['count'] if result else 0
+    return db.rate_limits.count_documents({'user_id': int(user_id), 'limit_type': 'download'})
 
 def register_download_start(user_id, file_id):
     """Register that a download has started"""
     db = get_db()
-    db.execute('''
-        INSERT INTO rate_limits (user_id, limit_type, count, window_start)
-        VALUES (?, 'download', ?, CURRENT_TIMESTAMP)
-    ''', (user_id, file_id))
-    db.commit()
+    db.rate_limits.insert_one({
+        '_id': next_id(db, 'rate_limits'), 'user_id': int(user_id),
+        'limit_type': 'download', 'count': int(file_id), 'window_start': datetime.now(timezone.utc),
+    })
 
 def register_download_end(user_id, file_id):
     """Register that a download has ended"""
     db = get_db()
-    db.execute('''
-        DELETE FROM rate_limits 
-        WHERE user_id = ? AND limit_type = 'download' AND count = ?
-    ''', (user_id, file_id))
-    db.commit()
+    db.rate_limits.delete_one({'user_id': int(user_id), 'limit_type': 'download', 'count': int(file_id)})
 
 def check_concurrent_download_limit(user_id):
     """
@@ -98,17 +58,9 @@ def get_user_limits_status(user_id):
     Get complete limits status for user.
     Returns dict with all limit information.
     """
-    can_upload, upload_count, resets_in = check_daily_upload_limit(user_id)
     can_download, download_count = check_concurrent_download_limit(user_id)
     
     return {
-        'daily_uploads': {
-            'current': upload_count,
-            'max': MAX_DAILY_UPLOADS,
-            'can_upload': can_upload,
-            'resets_in_hours': resets_in,
-            'percentage': int((upload_count / MAX_DAILY_UPLOADS) * 100)
-        },
         'concurrent_downloads': {
             'current': download_count,
             'max': MAX_CONCURRENT_DOWNLOADS,
