@@ -3,62 +3,62 @@
 {% block title %}Settings - TeleCloud{% endblock %}
 
 {% block content %}
-<div class="page-wrap">
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-cyan-50 to-blue-50 py-8 px-4">
     <div class="max-w-2xl mx-auto">
         <!-- Header -->
         <div class="mb-8">
             <a href="{{ url_for('dashboard') }}"
-                class="back-link">
+                class="text-ag-cyan-600 hover:text-ag-cyan-700 font-semibold inline-flex items-center gap-2">
                 ← Back to Dashboard
             </a>
-            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">Settings</h1>
-            <p class="text-slate-300 mt-1">Manage your account and storage</p>
+            <h1 class="text-3xl font-bold text-slate-900 mt-4">Settings</h1>
+            <p class="text-slate-600 mt-1">Manage your account and storage</p>
         </div>
 
         <!-- Settings Sections -->
         <div class="space-y-4">
             <!-- Telegram Settings -->
             <a href="{{ url_for('settings_telegram') }}"
-                class="block glass-card glass-card-hover p-5 sm:p-6 transition-all active:scale-[.99]">
+                class="block bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 hover:shadow-2xl transition-all">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400/30 to-blue-500/30 border border-white/15 flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 rounded-full bg-ag-cyan-100 flex items-center justify-center flex-shrink-0">
                         <span class="text-2xl">📡</span>
                     </div>
                     <div class="flex-1">
-                        <h2 class="text-xl font-semibold text-white">Telegram</h2>
-                        <p class="text-slate-300 text-sm">Bot token, channel ID, connection status</p>
+                        <h2 class="text-xl font-semibold text-slate-900">Telegram</h2>
+                        <p class="text-slate-600 text-sm">Bot token, channel ID, connection status</p>
                     </div>
-                    <span class="text-cyan-300 font-bold text-xl">→</span>
+                    <span class="text-ag-cyan-500 font-bold text-xl">→</span>
                 </div>
             </a>
 
             <!-- Account Settings -->
             <a href="{{ url_for('settings_account') }}"
-                class="block glass-card glass-card-hover p-5 sm:p-6 transition-all active:scale-[.99]">
+                class="block bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 hover:shadow-2xl transition-all">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-400/30 to-violet-500/30 border border-white/15 flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 rounded-full bg-ag-blue-100 flex items-center justify-center flex-shrink-0">
                         <span class="text-2xl">👤</span>
                     </div>
                     <div class="flex-1">
-                        <h2 class="text-xl font-semibold text-white">Account</h2>
-                        <p class="text-slate-300 text-sm">Email, password, active sessions</p>
+                        <h2 class="text-xl font-semibold text-slate-900">Account</h2>
+                        <p class="text-slate-600 text-sm">Email, password, active sessions</p>
                     </div>
-                    <span class="text-cyan-300 font-bold text-xl">→</span>
+                    <span class="text-ag-cyan-500 font-bold text-xl">→</span>
                 </div>
             </a>
 
             <!-- Limits & Usage -->
             <a href="{{ url_for('settings_limits') }}"
-                class="block glass-card glass-card-hover p-5 sm:p-6 transition-all active:scale-[.99]">
+                class="block bg-white/70 backdrop-blur-xl border border-white/20 rounded-2xl shadow-xl p-6 hover:shadow-2xl transition-all">
                 <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-400/30 to-fuchsia-500/30 border border-white/15 flex items-center justify-center flex-shrink-0">
+                    <div class="w-12 h-12 rounded-full bg-ag-violet-100 flex items-center justify-center flex-shrink-0">
                         <span class="text-2xl">📊</span>
                     </div>
                     <div class="flex-1">
-                        <h2 class="text-xl font-semibold text-white">Limits & Usage</h2>
-                        <p class="text-slate-300 text-sm">Daily uploads, storage, active downloads</p>
+                        <h2 class="text-xl font-semibold text-slate-900">Limits & Usage</h2>
+                        <p class="text-slate-600 text-sm">Daily uploads, storage, active downloads</p>
                     </div>
-                    <span class="text-cyan-300 font-bold text-xl">→</span>
+                    <span class="text-ag-cyan-500 font-bold text-xl">→</span>
                 </div>
             </a>
         </div>
@@ -66,11 +66,10 @@
         <!-- Logout -->
         <div class="mt-8">
             <a href="{{ url_for('logout') }}"
-                class="btn-danger w-full">
+                class="block w-full text-center bg-slate-200 text-slate-700 font-semibold px-6 py-3 rounded-xl hover:bg-slate-300 transition-all">
                 Logout
             </a>
         </div>
     </div>
 </div>
-{% set active = 'settings' %}{% include "_nav.html" %}
 {% endblock %}
